@@ -106,6 +106,16 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .keys button{min-height:58px;font-size:22px}
+.me{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.me button{min-height:38px;font-size:14px}
+.who{margin-top:4px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--soft);font-weight:600;min-height:46px}
+.who-panel{max-width:460px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
+.names button{font-size:16px;text-align:left;min-height:50px}
+.reset{background:var(--paper);border:1.5px solid var(--rule);border-radius:12px;padding:16px;margin:0 0 48px;display:grid;gap:8px}
+.reset h3{font-size:22px}.reset p{margin:0;color:var(--mute);font-size:15px}
+.reset .acts{display:flex;gap:10px;flex-wrap:wrap}.reset select{flex:1 1 200px;width:auto}
+.rsmsg{font-size:14px;color:var(--mute)}
 .pinmsg{min-height:20px;font-size:14px;color:var(--acc);margin:0}
 </style>
 </head>
@@ -117,17 +127,18 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
     <button id="tabList" role="tab" aria-selected="false">Submitted<span id="pendBadge" class="badge hidden"></span></button>
     <button id="btnLock" class="hidden">Lock</button>
   </nav>
+  <div class="me hidden" id="meBox"><span id="meName"></span><button id="btnOut">Log out</button></div>
 </div></header>
 <div class="wrap"><p id="banner" class="banner">Connecting…</p></div>
 
 <main id="viewClose" class="wrap">
   <div id="mine" class="mine hidden"></div>
   <section class="sheet">
-    <div class="head"><h2>Closing checklist – Bars</h2></div>
+    <div class="head"><h2 id="sheetTitle">Closing checklist – Bars</h2></div>
     <div id="returnedNote" class="returned hidden"></div>
     <div class="meta">
-      <div class="wide"><label for="fBar">Bar</label><select id="fBar"><option value="">Choose bar…</option><option>Drawing Room</option><option>Dining Room</option><option>Reading Room</option></select></div>
-      <div><label for="fName">Completed by</label><select id="fName"><option value="">Choose your name…</option><option>Eve Dower</option><option>Freya Mackenzie</option><option>Ihor Bulhakov</option><option>Ishan Barnes</option><option>Jack Corban</option><option>Louis Urquhart</option><option>Maeve McFetridge</option><option>Matilda Jones-Green</option><option>Max Kelly</option><option>Mia Ross</option><option>Patrick Doogan</option><option>Ruby Jeffs</option><option>Sonica Divakar</option></select></div>
+      <div class="wide"><label for="fBar">Bar or kitchen</label><select id="fBar"><option value="">Choose…</option><option>Drawing Room</option><option>Dining Room</option><option>Reading Room</option><option>Kitchen</option></select></div>
+      <div><label>Completed by</label><div id="fName" class="who">—</div></div>
       <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
     </div>
     <div class="prog"><span id="progTxt">0 of 19</span><div class="bar"><i id="progBar"></i></div></div>
@@ -149,14 +160,26 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
     <button data-f="all" aria-pressed="false">All</button>
   </div>
   <div id="cards" class="cards"></div>
+  <section class="reset">
+    <h3>Reset a staff PIN</h3>
+    <p>If someone forgets their PIN, reset it here. Next time they tap their name they'll set a new one.</p>
+    <div class="acts"><select id="rsName" aria-label="Staff member"></select><button id="rsBtn">Reset PIN</button></div>
+    <span id="rsMsg" class="rsmsg"></span>
+  </section>
 </main>
 
-<div id="pinOv" class="ov hidden"><div class="panel pin" id="pinBox" role="dialog" aria-label="Manager code">
-  <h2>Manager code</h2>
-  <p style="margin:0;color:var(--mute)">Enter the code to open submitted closes.</p>
+<div id="whoOv" class="ov hidden"><div class="panel pin who-panel" role="dialog" aria-label="Log in">
+  <h2>Who's closing?</h2>
+  <p style="margin:0;color:var(--mute)">Tap your name, then enter your PIN.</p>
+  <div class="names" id="names"></div>
+  <p class="pinmsg" id="whoMsg"></p>
+</div></div>
+<div id="pinOv" class="ov hidden"><div class="panel pin" id="pinBox" role="dialog" aria-label="PIN">
+  <h2 id="padTitle">Manager code</h2>
+  <p id="padSub" style="margin:0;color:var(--mute)">Enter the code to open submitted closes.</p>
   <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
   <p class="pinmsg" id="pinMsg"></p>
-  <div class="keys" id="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-x="cancel">Cancel</button><button>0</button><button data-x="del" aria-label="Delete">⌫</button></div>
+  <div class="keys" id="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-x="cancel" id="padCancel">Cancel</button><button>0</button><button data-x="del" aria-label="Delete">⌫</button></div>
 </div></div>
 <div id="ov" class="ov hidden"><div class="panel" id="panel"></div></div>
 <div id="lb" class="lb hidden"><img id="lbImg" alt="Photo, full size"></div>
@@ -168,9 +191,9 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
 const SUPA_URL="https://mauvcvrxmhxvwtbwyvif.supabase.co";
 const SUPA_KEY="sb_publishable_ViNauO5f3YKcbk8tIe0jbQ_OBSNV51K";
 const PIN="2580";
-const BARS=["Drawing Room","Dining Room","Reading Room"];
+const BARS=["Drawing Room","Dining Room","Reading Room","Kitchen"];
 const STAFF=["Eve Dower", "Freya Mackenzie", "Ihor Bulhakov", "Ishan Barnes", "Jack Corban", "Louis Urquhart", "Maeve McFetridge", "Matilda Jones-Green", "Max Kelly", "Mia Ross", "Patrick Doogan", "Ruby Jeffs", "Sonica Divakar"];
-const TASKS=[
+const BAR_TASKS=[
  ["kegs", "Kegs disconnected"],
  ["gas", "Gas turned off"],
  ["taps", "Taps wiped down and clingfilmed"],
@@ -190,6 +213,23 @@ const TASKS=[
  ["lights", "Madri and Cold River lights turned off"],
  ["soda", "Soda machine off, partial bottles emptied"],
  ["charge", "TL/CH: cash up done and card machines back on charge"]];
+const KITCHEN_TASKS=[
+ ["k_sinks", "Dishes in sinks of soapy water – cutlery and glass kept separate"],
+ ["k_food", "Food waste bucket emptied and washed"],
+ ["k_dishes", "All our dishes away (e.g. chafing trays, water jugs) – make sure they’ve been dried"],
+ ["k_urns", "Hot water and coffee urns emptied and cleaned, including drip tray"],
+ ["k_bins", "All bins taken out"],
+ ["k_binbags", "Fresh bin bags in all bins"],
+ ["k_surfaces", "All surfaces cleaned and dried"],
+ ["k_trolleys", "All trolleys wiped down"],
+ ["k_dishwasher", "Dishwasher drained and wiped"],
+ ["k_putback", "Everything put back in its correct place"],
+ ["k_sham", "Sham empty and off"],
+ ["k_ice", "All ice disposed of"],
+ ["k_floors", "Floors swept and mopped – mop bucket emptied"],
+ ["k_lights", "Lights off"]];
+const ALL_TASKS=[...BAR_TASKS,...KITCHEN_TASKS];
+const tasksFor=a=>a==="Kitchen"?KITCHEN_TASKS:BAR_TASKS;
 const P="barclose:";
 const PHOTO_DAYS=7;   // photos are deleted after this many days   // key prefix in the kv table
 
@@ -222,12 +262,13 @@ const imgTag=(id,alt,extra='')=>{const s=photoSrc(id);if(s===null)return `<span 
 
 /* ===== State ===== */
 let me=ls.get('barclose-device');if(!me){me=rid();ls.set('barclose-device',me)}
-let closes=[],approvals={},filter='pending',uploading={},armed=false,openId=null,unlocked=false,pinIn='';
+let flash='',closes=[],approvals={},filter='pending',uploading={},armed=false,openId=null,unlocked=false,pinIn='';
 try{unlocked=sessionStorage.getItem('barclose-mgr')==='1'}catch(e){}
-function blank(){const p=ls.get('barclose-me')||{};return{id:null,bar:p.bar||'',name:p.name||'',date:today(),notes:'',tasks:Object.fromEntries(TASKS.map(([k])=>[k,{done:false,photos:[]}]))}}
+function blank(){const p=ls.get('barclose-me')||{};return{id:null,bar:p.bar||'',name:session?.name||'',date:today(),notes:'',tasks:Object.fromEntries(ALL_TASKS.map(([k])=>[k,{done:false,photos:[]}]))}}
+let session=ls.get('barclose-login');
 let draft=ls.get('barclose-draft-v1');
 if(!draft||!draft.tasks)draft=blank();
-for(const [k] of TASKS)if(!draft.tasks[k])draft.tasks[k]={done:false,photos:[]};
+for(const [k] of ALL_TASKS)if(!draft.tasks[k])draft.tasks[k]={done:false,photos:[]};
 const save=()=>ls.set('barclose-draft-v1',draft);
 
 const ICON_CHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -235,6 +276,8 @@ const ICON_CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><ci
 
 /* ===== Checklist ===== */
 function renderTasks(){
+  const TASKS=tasksFor(draft.bar);
+  $('sheetTitle').textContent=draft.bar==='Kitchen'?'Closing checklist – Kitchen':'Closing checklist – Bars';
   $('tasks').innerHTML=TASKS.map(([k,label])=>{
     const t=draft.tasks[k],n=uploading[k]||0;
     const th=t.photos.map(id=>`<div class="th">${imgTag(id,'Photo for '+label)}<button data-rm="${k}|${esc(id)}" aria-label="Remove photo">×</button></div>`).join('')+Array.from({length:n},()=>'<div class="th up">Uploading…</div>').join('');
@@ -248,14 +291,16 @@ function renderTasks(){
   $('progBar').style.width=(done/TASKS.length*100)+'%';
   updateFoot();
 }
-function renderMeta(){if(!BARS.includes(draft.bar))draft.bar='';if(!STAFF.includes(draft.name))draft.name='';$('fBar').value=draft.bar;$('fName').value=draft.name;$('fDate').value=draft.date;$('fNotes').value=draft.notes;
+function renderMeta(){if(!BARS.includes(draft.bar))draft.bar='';draft.name=session?.name||'';$('fBar').value=draft.bar;$('fName').textContent=draft.name||'—';$('fDate').value=draft.date;$('fNotes').value=draft.notes;
   const rn=$('returnedNote');
   if(draft.id&&draft.returnNote){rn.classList.remove('hidden');rn.textContent='Sent back by a manager: '+draft.returnNote}else rn.classList.add('hidden');
   $('btnSubmit').textContent=draft.id?'Resubmit close':'Submit close';}
 function updateFoot(){
+  const TASKS=tasksFor(draft.bar);
   const left=TASKS.length-TASKS.filter(([k])=>draft.tasks[k].done).length;
   const up=Object.values(uploading).reduce((a,b)=>a+b,0);
   const m=$('footMsg');
+  if(flash){m.textContent=flash;$('btnSubmit').disabled=!online||up>0;return}
   if(!online)m.textContent='Offline — your ticks are kept on this phone.';
   else if(up)m.textContent='Uploading '+up+' photo'+(up>1?'s':'')+'…';
   else if(armed)m.textContent=left+' task'+(left>1?'s':'')+' not ticked. Tap again to submit anyway.';
@@ -270,22 +315,22 @@ async function shrink(file){
 }
 async function upload(k,files){
   for(const f of files){
-    uploading[k]=(uploading[k]||0)+1;renderTasks();
+    flash='';uploading[k]=(uploading[k]||0)+1;renderTasks();
     try{const d=await shrink(f);const id=rid();await put('photo:'+id,{d});photoCache[id]=d;draft.tasks[k].photos.push(id);draft.tasks[k].done=true;save();}
     catch(e){$('footMsg').textContent='A photo failed to upload — check signal and try again.'}
     uploading[k]--;renderTasks();
   }
 }
 $('tasks').addEventListener('change',e=>{
-  const k=e.target.dataset.k;if(k){draft.tasks[k].done=e.target.checked;armed=false;save();renderTasks();return}
+  const k=e.target.dataset.k;if(k){draft.tasks[k].done=e.target.checked;armed=false;flash='';save();renderTasks();return}
   const u=e.target.dataset.up;if(u){upload(u,[...e.target.files]);e.target.value=''}
 });
 $('tasks').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tog]');if(t){const k=t.dataset.tog;draft.tasks[k].done=!draft.tasks[k].done;armed=false;save();renderTasks();return}
+  const t=e.target.closest('[data-tog]');if(t){const k=t.dataset.tog;draft.tasks[k].done=!draft.tasks[k].done;armed=false;flash='';save();renderTasks();return}
   const r=e.target.closest('[data-rm]');if(r){const[k,id]=r.dataset.rm.split('|');draft.tasks[k].photos=draft.tasks[k].photos.filter(x=>x!==id);save();renderTasks()}
 });
-$('fBar').addEventListener('change',e=>{draft.bar=e.target.value;save()});
-for(const [id,f] of [['fName','name'],['fDate','date'],['fNotes','notes']])$(id).addEventListener('input',e=>{draft[f]=e.target.value;save()});
+$('fBar').addEventListener('change',e=>{draft.bar=e.target.value;armed=false;flash='';save();renderTasks()});
+for(const [id,f] of [['fDate','date'],['fNotes','notes']])$(id).addEventListener('input',e=>{draft[f]=e.target.value;save()});
 $('btnReset').addEventListener('click',()=>{
   const b=$('btnReset');
   if(b.dataset.arm){draft=blank();save();armed=false;renderMeta();renderTasks();renderMine();b.textContent='Clear';delete b.dataset.arm;return}
@@ -293,7 +338,9 @@ $('btnReset').addEventListener('click',()=>{
 });
 $('btnSubmit').addEventListener('click',async()=>{
   if(!online)return;
-  if(!draft.bar||!draft.name.trim()){$('footMsg').textContent='Choose the bar and your name first.';(draft.bar?$('fName'):$('fBar')).focus();return}
+  if(!session){showWho();return}
+  const TASKS=tasksFor(draft.bar);
+  if(!draft.bar){$('footMsg').textContent='Choose the bar or kitchen first.';$('fBar').focus();return}
   const left=TASKS.filter(([k])=>!draft.tasks[k].done).length;
   if(left&&!armed){armed=true;updateFoot();return}
   const id=draft.id||(draft.date+'-'+rid());
@@ -303,7 +350,7 @@ $('btnSubmit').addEventListener('click',async()=>{
   try{await put('close:'+id,doc);
     ls.set('barclose-me',{bar:doc.bar,name:doc.name});
     draft=blank();save();armed=false;renderMeta();renderTasks();
-    $('footMsg').textContent='Submitted. A manager will check it.';refresh();
+    flash='Submitted. A manager will check it.';updateFoot();refresh();
   }catch(e){$('footMsg').textContent='Could not submit — check signal and try again.';$('btnSubmit').disabled=false}
 });
 
@@ -357,37 +404,85 @@ $('lb').addEventListener('click',()=>$('lb').classList.add('hidden'));
 /* ===== Sent back to this phone ===== */
 function renderMine(){
   const box=$('mine');
-  const back=closes.filter(c=>c.uid===me&&status(c)==='returned'&&c.id!==draft.id);
+  const back=closes.filter(c=>session&&c.name===session.name&&status(c)==='returned'&&c.id!==draft.id);
   if(!back.length){box.classList.add('hidden');return}
   box.classList.remove('hidden');
   box.innerHTML='<strong>Sent back to you</strong>'+back.map(c=>`<div><span>${esc(c.bar)} · ${esc(fmtDate(c.date))}: ${esc(approvals[c.id]?.note||'Needs fixing')}</span><button class="pri" data-fix="${esc(c.id)}">Fix and resubmit</button></div>`).join('');
 }
 function loadFix(id){const c=closes.find(x=>x.id===id);if(!c)return;
-  draft={id:c.id,bar:c.bar,name:c.name,date:c.date,notes:c.notes||'',returnNote:approvals[c.id]?.note||'',tasks:Object.fromEntries(TASKS.map(([k])=>{const t=c.tasks.find(x=>x.k===k);return[k,{done:!!t?.done,photos:(t?.photos||[]).slice()}]}))};
+  draft={id:c.id,bar:c.bar,name:c.name,date:c.date,notes:c.notes||'',returnNote:approvals[c.id]?.note||'',tasks:Object.fromEntries(ALL_TASKS.map(([k])=>{const t=c.tasks.find(x=>x.k===k);return[k,{done:!!t?.done,photos:(t?.photos||[]).slice()}]}))};
   save();closePanel();show('close');renderMeta();renderTasks();renderMine();window.scrollTo(0,0)}
 $('mine').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(b)loadFix(b.dataset.fix)});
 
-/* ===== Manager code ===== */
-function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<pinIn.length))}
-function openPin(){pinIn='';dots();$('pinMsg').textContent='';$('pinOv').classList.remove('hidden')}
+/* ===== PIN pad (used for manager code and staff login) ===== */
+let padCb=null,padCancelCb=null,padLen=4;
+function dots(){if($('dots').children.length!==padLen)$('dots').innerHTML='<i></i>'.repeat(padLen);[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<pinIn.length))}
+function openPad(title,sub,cb,cancelLabel,onCancel,len){padLen=len||4;$('padTitle').textContent=title;$('padSub').textContent=sub;padCb=cb;padCancelCb=onCancel||null;
+  $('padCancel').textContent=cancelLabel||'Cancel';pinIn='';dots();$('pinMsg').textContent='';$('pinOv').classList.remove('hidden')}
 function closePin(){$('pinOv').classList.add('hidden')}
-function pinKey(k){
-  if(k==='cancel')return closePin();
+let padBusy=false;
+async function pinKey(k){
+  if(padBusy)return;
+  if(k==='cancel'){closePin();padCancelCb?.();return}
   if(k==='del'){pinIn=pinIn.slice(0,-1);dots();return}
-  if(!/^\d$/.test(k)||pinIn.length>=PIN.length)return;
+  if(!/^\d$/.test(k)||pinIn.length>=padLen)return;
   pinIn+=k;dots();
-  if(pinIn.length===PIN.length){
-    if(pinIn===PIN){unlocked=true;try{sessionStorage.setItem('barclose-mgr','1')}catch(e){}closePin();$('btnLock').classList.remove('hidden');show('list')}
-    else{$('pinMsg').textContent='Wrong code';$('pinBox').classList.add('bad');setTimeout(()=>{$('pinBox').classList.remove('bad');pinIn='';dots()},350)}
-  }
+  if(pinIn.length<padLen)return;
+  padBusy=true;let r;try{r=await padCb(pinIn)}catch(e){r='Can’t reach the server — try again'}padBusy=false;
+  if(r===true){closePin();return}
+  $('pinMsg').textContent=r===false?'Wrong PIN':r;
+  if(r===false){$('pinBox').classList.add('bad');setTimeout(()=>$('pinBox').classList.remove('bad'),350)}
+  pinIn='';if(r===false)setTimeout(()=>{if(!pinIn)dots()},350);else dots();
 }
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pinKey(b.dataset.x||b.textContent)});
-$('pinOv').addEventListener('click',e=>{if(e.target===$('pinOv'))closePin()});
 document.addEventListener('keydown',e=>{
   if(!$('pinOv').classList.contains('hidden')){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del');else if(e.key==='Escape')pinKey('cancel');return}
   if(e.key==='Escape'){if(!$('lb').classList.contains('hidden'))$('lb').classList.add('hidden');else if(openId)closePanel()}});
+
+/* Manager code */
+function openPin(){openPad('Manager code','Enter the code to open submitted closes.',c=>{
+  if(c!==PIN)return false;
+  unlocked=true;try{sessionStorage.setItem('barclose-mgr','1')}catch(e){}$('btnLock').classList.remove('hidden');show('list');return true})}
 $('btnLock').addEventListener('click',()=>{unlocked=false;try{sessionStorage.removeItem('barclose-mgr')}catch(e){}$('btnLock').classList.add('hidden');closePanel();show('close')});
 if(unlocked)$('btnLock').classList.remove('hidden');
+
+/* Staff login */
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+async function hashPin(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('barclose|'+name+'|'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function getStaff(name){const{data,error}=await sb.from('kv').select('value').eq('key',P+'staff:'+slug(name)).maybeSingle();if(error)throw error;return data?JSON.parse(data.value):null}
+$('names').innerHTML=STAFF.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('');
+$('rsName').innerHTML=STAFF.map(n=>`<option>${esc(n)}</option>`).join('');
+function showWho(){$('whoMsg').textContent='';$('whoOv').classList.remove('hidden')}
+function login(name){
+  session={name};ls.set('barclose-login',session);
+  if(draft.name&&draft.name!==name){draft=blank()}
+  draft.name=name;save();
+  $('whoOv').classList.add('hidden');$('meName').textContent=name;$('meBox').classList.remove('hidden');
+  renderMeta();renderTasks();renderMine();
+}
+$('names').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-n]');if(!b)return;const name=b.dataset.n;
+  if(!sb){$('whoMsg').textContent='No internet — can’t log in right now.';return}
+  $('whoMsg').textContent='Checking…';
+  let rec;try{rec=await getStaff(name)}catch(err){$('whoMsg').textContent='Can’t reach the server — check signal.';return}
+  $('whoMsg').textContent='';$('whoOv').classList.add('hidden');
+  if(rec){
+    openPad(name,'Enter your PIN.',async c=>{if(await hashPin(name,c)!==rec.h)return false;login(name);return true},'Back',showWho,2);
+  }else{
+    let first=null;
+    openPad(name,'First time? Choose a 2-digit PIN you’ll remember.',async c=>{
+      if(first===null){first=c;$('padSub').textContent='Enter the same PIN again to confirm.';return''}
+      if(c!==first){first=null;$('padSub').textContent='Choose a 2-digit PIN you’ll remember.';return'PINs didn’t match — start again'}
+      await put('staff:'+slug(name),{h:await hashPin(name,c),at:Date.now()});login(name);return true},'Back',showWho,2);
+  }
+});
+$('btnOut').addEventListener('click',()=>{session=null;ls.set('barclose-login',null);draft=blank();save();$('meBox').classList.add('hidden');renderMeta();renderTasks();renderMine();showWho()});
+$('rsBtn').addEventListener('click',async()=>{
+  const n=$('rsName').value;$('rsMsg').textContent='Resetting…';
+  try{const{error}=await sb.from('kv').delete().eq('key',P+'staff:'+slug(n));if(error)throw error;$('rsMsg').textContent=n+'’s PIN has been reset. They’ll choose a new one next time they log in.'}
+  catch(e){$('rsMsg').textContent='Couldn’t reset — check signal and try again.'}
+});
+if(session&&STAFF.includes(session.name)){$('meName').textContent=session.name;$('meBox').classList.remove('hidden')}else{session=null;setTimeout(showWho,0)}
 
 function show(v){const c=v==='close';$('viewClose').classList.toggle('hidden',!c);$('foot').classList.toggle('hidden',!c);$('viewList').classList.toggle('hidden',c);
   $('tabClose').setAttribute('aria-selected',c);$('tabList').setAttribute('aria-selected',!c);if(!c)renderList()}
