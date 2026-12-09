@@ -110,11 +110,7 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
 .me button{min-height:38px;font-size:14px}
 .who{margin-top:4px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--soft);font-weight:600;min-height:46px}
 .who-panel{max-width:460px}
-.whoform{display:grid;gap:10px}.whoform input{font-size:18px;min-height:52px}.whoform button{min-height:52px;font-size:17px}
-.reset{background:var(--paper);border:1.5px solid var(--rule);border-radius:12px;padding:16px;margin:0 0 48px;display:grid;gap:8px}
-.reset h3{font-size:22px}.reset p{margin:0;color:var(--mute);font-size:15px}
-.reset .acts{display:flex;gap:10px;flex-wrap:wrap}.reset input{flex:1 1 200px;width:auto}
-.rsmsg{font-size:14px;color:var(--mute)}
+.whoform{display:grid;gap:10px}#mgrLogin{border-color:transparent;text-decoration:underline;font-weight:500}.whoform input{font-size:18px;min-height:52px}.whoform button{min-height:52px;font-size:17px}
 .pinmsg{min-height:20px;font-size:14px;color:var(--acc);margin:0}
 </style>
 </head>
@@ -159,23 +155,16 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
     <button data-f="all" aria-pressed="false">All</button>
   </div>
   <div id="cards" class="cards"></div>
-  <section class="reset">
-    <h3>Reset a staff PIN</h3>
-    <p>If someone forgets their PIN, reset it here. Next time they tap their name they'll set a new one.</p>
-    <div class="acts"><input id="rsName" list="staffList" placeholder="Staff member’s name" aria-label="Staff member’s name"><button id="rsBtn">Reset PIN</button></div>
-    <span id="rsMsg" class="rsmsg"></span>
-  </section>
 </main>
 
-<datalist id="staffList"></datalist>
 <div id="whoOv" class="ov hidden"><div class="panel pin who-panel" role="dialog" aria-label="Log in">
   <h2>Who's closing?</h2>
-  <p style="margin:0;color:var(--mute)">Type your full name, then enter your PIN.</p>
-  <form id="whoForm" class="whoform" autocomplete="off"><input id="whoName" list="staffList" placeholder="First and last name" autocapitalize="words" aria-label="Your name"><button class="pri">Continue</button></form>
+  <p style="margin:0;color:var(--mute)">Type your full name to start.</p>
+  <form id="whoForm" class="whoform" autocomplete="off"><input id="whoName" placeholder="First and last name" autocapitalize="words" autocomplete="off" aria-label="Your name"><button class="pri">Start closing</button><button type="button" id="mgrLogin">Manager / team leader</button></form>
   <p class="pinmsg" id="whoMsg"></p>
 </div></div>
 <div id="pinOv" class="ov hidden"><div class="panel pin" id="pinBox" role="dialog" aria-label="PIN">
-  <h2 id="padTitle">Manager code</h2>
+  <h2 id="padTitle">Manager / team leader code</h2>
   <p id="padSub" style="margin:0;color:var(--mute)">Enter the code to open submitted closes.</p>
   <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
   <p class="pinmsg" id="pinMsg"></p>
@@ -363,7 +352,7 @@ function renderList(){
   const rows=closes.filter(c=>filter==='all'||status(c)===filter);
   $('cards').innerHTML=rows.length?rows.map(c=>{const st=status(c),done=c.tasks.filter(t=>t.done).length,ph=c.tasks.reduce((a,t)=>a+t.photos.length,0);
     return `<button class="card" data-open="${esc(c.id)}"><h3>${esc(c.bar)} · ${esc(fmtDate(c.date))}</h3><span class="chip ${st}">${LABEL[st]}</span>
-    <span class="sub">${esc(c.name)} · ${done}/${c.tasks.length} tasks · ${ph} photo${ph===1?'':'s'} · ${esc(fmtTime(c.submittedAt))}</span></button>`}).join('')
+    <span class="sub">${esc(c.name)} · ${done}/${c.tasks.length} tasks · ${ph} photo${ph===1?'':'s'} · ${esc(fmtTime(c.submittedAt))}${st!=='pending'&&approvals[c.id]?.by?' · checked by '+esc(approvals[c.id].by):''}</span></button>`}).join('')
     :`<p class="empty">${closes.length?'Nothing here.':'No closes submitted yet.'}</p>`;
   if(openId)renderPanel();
   renderMine();
@@ -378,7 +367,7 @@ function renderPanel(){
   const rows=c.tasks.map(t=>`<div class="row"><div class="t"><span class="mk ${t.done?'y':'n'}">${t.done?'✓':'✗'}</span>${esc(t.label)}</div>
     ${t.photos.length?`<div class="pgrid">${t.photos.map(p=>imgTag(p,'Photo: '+t.label,'data-big')).join('')}</div>`:''}</div>`).join('');
   let sign='';
-  if(a&&st!=='pending')sign+=`<p style="margin:0"><strong>${LABEL[st]}</strong> ${esc(fmtTime(a.at))}${a.note?' — '+esc(a.note):''}</p>`;
+  if(a&&st!=='pending')sign+=`<p style="margin:0"><strong>${LABEL[st]}</strong>${a.by?' by '+esc(a.by):''} · ${esc(fmtTime(a.at))}${a.note?' — '+esc(a.note):''}</p>`;
   sign+=`<label for="mNote" style="font-size:13px;font-weight:600;color:var(--mute)">Note to staff (needed if sending back)</label>
     <textarea id="mNote" rows="2"></textarea>
     <div class="acts"><button class="okb" id="mOk">Approve</button><button id="mBack">Send back</button></div><span id="mMsg" style="font-size:14px;color:var(--mute)"></span>`;
@@ -396,7 +385,7 @@ $('ov').addEventListener('click',async e=>{
   if(ok||back){const note=$('mNote').value.trim();
     if(back&&!note){$('mMsg').textContent='Add a note saying what needs fixing.';$('mNote').focus();return}
     $('mMsg').textContent='Saving…';
-    try{const a={status:ok?'approved':'returned',note,at:Date.now()};await put('appr:'+openId,a);approvals[openId]=a;closePanel();renderList()}
+    try{const a={status:ok?'approved':'returned',note,by:session?.name||'',at:Date.now()};await put('appr:'+openId,a);approvals[openId]=a;closePanel();renderList()}
     catch(err){$('mMsg').textContent='Could not save — check signal and try again.'}}
 });
 $('lb').addEventListener('click',()=>$('lb').classList.add('hidden'));
@@ -407,7 +396,7 @@ function renderMine(){
   const back=closes.filter(c=>session&&c.name===session.name&&status(c)==='returned'&&c.id!==draft.id);
   if(!back.length){box.classList.add('hidden');return}
   box.classList.remove('hidden');
-  box.innerHTML='<strong>Sent back to you</strong>'+back.map(c=>`<div><span>${esc(c.bar)} · ${esc(fmtDate(c.date))}: ${esc(approvals[c.id]?.note||'Needs fixing')}</span><button class="pri" data-fix="${esc(c.id)}">Fix and resubmit</button></div>`).join('');
+  box.innerHTML='<strong>Sent back to you</strong>'+back.map(c=>`<div><span>${esc(c.bar)} · ${esc(fmtDate(c.date))}: ${esc(approvals[c.id]?.note||'Needs fixing')}${approvals[c.id]?.by?' ('+esc(approvals[c.id].by)+')':''}</span><button class="pri" data-fix="${esc(c.id)}">Fix and resubmit</button></div>`).join('');
 }
 function loadFix(id){const c=closes.find(x=>x.id===id);if(!c)return;
   draft={id:c.id,bar:c.bar,name:c.name,date:c.date,notes:c.notes||'',returnNote:approvals[c.id]?.note||'',tasks:Object.fromEntries(ALL_TASKS.map(([k])=>{const t=c.tasks.find(x=>x.k===k);return[k,{done:!!t?.done,photos:(t?.photos||[]).slice()}]}))};
@@ -440,21 +429,14 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('lb').classList.contains('hidden'))$('lb').classList.add('hidden');else if(openId)closePanel()}});
 
 /* Manager code */
-function openPin(){openPad('Manager code','Enter the code to open submitted closes.',c=>{
+function openPin(){openPad('Manager / team leader code','Enter the code to open submitted closes.',c=>{
   if(c!==PIN)return false;
   unlocked=true;try{sessionStorage.setItem('barclose-mgr','1')}catch(e){}$('btnLock').classList.remove('hidden');show('list');return true})}
 $('btnLock').addEventListener('click',()=>{unlocked=false;try{sessionStorage.removeItem('barclose-mgr')}catch(e){}$('btnLock').classList.add('hidden');closePanel();show('close')});
 if(unlocked)$('btnLock').classList.remove('hidden');
 
-/* Staff login */
-const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-async function hashPin(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('barclose|'+slug(name)+'|'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function getStaff(name){const{data,error}=await sb.from('kv').select('value').eq('key',P+'staff:'+slug(name)).maybeSingle();if(error)throw error;return data?JSON.parse(data.value):null}
-const tidy=n=>n.trim().replace(/\s+/g,' ').replace(/(^|[\s'\-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
-let known=new Set(STAFF);
-function fillList(){$('staffList').innerHTML=[...known].sort().map(n=>`<option value="${esc(n)}"></option>`).join('')}
-fillList();
-async function loadKnown(){try{for(const [,v] of await getPrefix('staff:',500))if(v&&v.name)known.add(v.name);fillList()}catch(e){}}
+/* Staff login (name only) */
+const tidy=n=>n.trim().replace(/\s+/g,' ').replace(/(^|[\s'\-])(\p{Ll})/gu,(m,x,y)=>x+y.toUpperCase());
 function showWho(){$('whoMsg').textContent='';$('whoName').value='';$('whoOv').classList.remove('hidden');setTimeout(()=>$('whoName').focus(),50)}
 function login(name){
   session={name};ls.set('barclose-login',session);
@@ -463,31 +445,10 @@ function login(name){
   $('whoOv').classList.add('hidden');$('meName').textContent=name;$('meBox').classList.remove('hidden');
   renderMeta();renderTasks();renderMine();
 }
-$('whoForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  let name=tidy($('whoName').value);
-  if(name.length<2){$('whoMsg').textContent='Type your name first.';$('whoName').focus();return}
-  if(!sb){$('whoMsg').textContent='No internet — can’t log in right now.';return}
-  $('whoMsg').textContent='Checking…';
-  let rec;try{rec=await getStaff(name)}catch(err){$('whoMsg').textContent='Can’t reach the server — check signal.';return}
-  if(rec&&rec.name)name=rec.name;
-  $('whoMsg').textContent='';$('whoOv').classList.add('hidden');
-  if(rec){
-    openPad(name,'Enter your PIN.',async c=>{if(await hashPin(name,c)!==rec.h)return false;login(name);return true},'Back',showWho,2);
-  }else{
-    let first=null;
-    openPad(name,'First time? Choose a 2-digit PIN you’ll remember.',async c=>{
-      if(first===null){first=c;$('padSub').textContent='Enter the same PIN again to confirm.';return''}
-      if(c!==first){first=null;$('padSub').textContent='Choose a 2-digit PIN you’ll remember.';return'PINs didn’t match — start again'}
-      await put('staff:'+slug(name),{name,h:await hashPin(name,c),at:Date.now()});known.add(name);fillList();login(name);return true},'Back',showWho,2);
-  }
-});
-$('btnOut').addEventListener('click',()=>{session=null;ls.set('barclose-login',null);draft=blank();save();$('meBox').classList.add('hidden');renderMeta();renderTasks();renderMine();showWho()});
-$('rsBtn').addEventListener('click',async()=>{
-  const n=tidy($('rsName').value);if(!n){$('rsMsg').textContent='Type the staff member’s name.';return}$('rsMsg').textContent='Resetting…';
-  try{const{error}=await sb.from('kv').delete().eq('key',P+'staff:'+slug(n));if(error)throw error;$('rsMsg').textContent=n+'’s PIN has been reset. They’ll choose a new one next time they log in.'}
-  catch(e){$('rsMsg').textContent='Couldn’t reset — check signal and try again.'}
-});
+function typedName(){const n=tidy($('whoName').value);if(n.length<2){$('whoMsg').textContent='Type your name first.';$('whoName').focus();return null}return n}
+$('whoForm').addEventListener('submit',e=>{e.preventDefault();const n=typedName();if(n)login(n)});
+$('mgrLogin').addEventListener('click',()=>{const n=typedName();if(!n)return;login(n);openPin()});
+$('btnOut').addEventListener('click',()=>{session=null;unlocked=false;try{sessionStorage.removeItem('barclose-mgr')}catch(e){}$('btnLock').classList.add('hidden');closePanel();show('close');ls.set('barclose-login',null);draft=blank();save();$('meBox').classList.add('hidden');renderMeta();renderTasks();renderMine();showWho()});
 if(session&&session.name){$('meName').textContent=session.name;$('meBox').classList.remove('hidden')}else{session=null;setTimeout(showWho,0)}
 
 function show(v){const c=v==='close';$('viewClose').classList.toggle('hidden',!c);$('foot').classList.toggle('hidden',!c);$('viewList').classList.toggle('hidden',c);
@@ -517,7 +478,7 @@ async function refresh(){
 
 renderMeta();renderTasks();
 if(!sb){$('banner').textContent='Couldn’t load — check your internet and reload.';online=false;updateFoot()}
-else{refresh();cleanup();loadKnown();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+else{refresh();cleanup();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
 }
 </script>
 </body>
