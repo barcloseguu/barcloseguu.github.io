@@ -110,11 +110,10 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
 .me button{min-height:38px;font-size:14px}
 .who{margin-top:4px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--soft);font-weight:600;min-height:46px}
 .who-panel{max-width:460px}
-.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left}
-.names button{font-size:16px;text-align:left;min-height:50px}
+.whoform{display:grid;gap:10px}.whoform input{font-size:18px;min-height:52px}.whoform button{min-height:52px;font-size:17px}
 .reset{background:var(--paper);border:1.5px solid var(--rule);border-radius:12px;padding:16px;margin:0 0 48px;display:grid;gap:8px}
 .reset h3{font-size:22px}.reset p{margin:0;color:var(--mute);font-size:15px}
-.reset .acts{display:flex;gap:10px;flex-wrap:wrap}.reset select{flex:1 1 200px;width:auto}
+.reset .acts{display:flex;gap:10px;flex-wrap:wrap}.reset input{flex:1 1 200px;width:auto}
 .rsmsg{font-size:14px;color:var(--mute)}
 .pinmsg{min-height:20px;font-size:14px;color:var(--acc);margin:0}
 </style>
@@ -163,15 +162,16 @@ input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px s
   <section class="reset">
     <h3>Reset a staff PIN</h3>
     <p>If someone forgets their PIN, reset it here. Next time they tap their name they'll set a new one.</p>
-    <div class="acts"><select id="rsName" aria-label="Staff member"></select><button id="rsBtn">Reset PIN</button></div>
+    <div class="acts"><input id="rsName" list="staffList" placeholder="Staff member’s name" aria-label="Staff member’s name"><button id="rsBtn">Reset PIN</button></div>
     <span id="rsMsg" class="rsmsg"></span>
   </section>
 </main>
 
+<datalist id="staffList"></datalist>
 <div id="whoOv" class="ov hidden"><div class="panel pin who-panel" role="dialog" aria-label="Log in">
   <h2>Who's closing?</h2>
-  <p style="margin:0;color:var(--mute)">Tap your name, then enter your PIN.</p>
-  <div class="names" id="names"></div>
+  <p style="margin:0;color:var(--mute)">Type your full name, then enter your PIN.</p>
+  <form id="whoForm" class="whoform" autocomplete="off"><input id="whoName" list="staffList" placeholder="First and last name" autocapitalize="words" aria-label="Your name"><button class="pri">Continue</button></form>
   <p class="pinmsg" id="whoMsg"></p>
 </div></div>
 <div id="pinOv" class="ov hidden"><div class="panel pin" id="pinBox" role="dialog" aria-label="PIN">
@@ -448,11 +448,14 @@ if(unlocked)$('btnLock').classList.remove('hidden');
 
 /* Staff login */
 const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
-async function hashPin(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('barclose|'+name+'|'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function hashPin(name,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('barclose|'+slug(name)+'|'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function getStaff(name){const{data,error}=await sb.from('kv').select('value').eq('key',P+'staff:'+slug(name)).maybeSingle();if(error)throw error;return data?JSON.parse(data.value):null}
-$('names').innerHTML=STAFF.map(n=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('');
-$('rsName').innerHTML=STAFF.map(n=>`<option>${esc(n)}</option>`).join('');
-function showWho(){$('whoMsg').textContent='';$('whoOv').classList.remove('hidden')}
+const tidy=n=>n.trim().replace(/\s+/g,' ').replace(/(^|[\s'\-])(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
+let known=new Set(STAFF);
+function fillList(){$('staffList').innerHTML=[...known].sort().map(n=>`<option value="${esc(n)}"></option>`).join('')}
+fillList();
+async function loadKnown(){try{for(const [,v] of await getPrefix('staff:',500))if(v&&v.name)known.add(v.name);fillList()}catch(e){}}
+function showWho(){$('whoMsg').textContent='';$('whoName').value='';$('whoOv').classList.remove('hidden');setTimeout(()=>$('whoName').focus(),50)}
 function login(name){
   session={name};ls.set('barclose-login',session);
   if(draft.name&&draft.name!==name){draft=blank()}
@@ -460,11 +463,14 @@ function login(name){
   $('whoOv').classList.add('hidden');$('meName').textContent=name;$('meBox').classList.remove('hidden');
   renderMeta();renderTasks();renderMine();
 }
-$('names').addEventListener('click',async e=>{
-  const b=e.target.closest('[data-n]');if(!b)return;const name=b.dataset.n;
+$('whoForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let name=tidy($('whoName').value);
+  if(name.length<2){$('whoMsg').textContent='Type your name first.';$('whoName').focus();return}
   if(!sb){$('whoMsg').textContent='No internet — can’t log in right now.';return}
   $('whoMsg').textContent='Checking…';
   let rec;try{rec=await getStaff(name)}catch(err){$('whoMsg').textContent='Can’t reach the server — check signal.';return}
+  if(rec&&rec.name)name=rec.name;
   $('whoMsg').textContent='';$('whoOv').classList.add('hidden');
   if(rec){
     openPad(name,'Enter your PIN.',async c=>{if(await hashPin(name,c)!==rec.h)return false;login(name);return true},'Back',showWho,2);
@@ -473,16 +479,16 @@ $('names').addEventListener('click',async e=>{
     openPad(name,'First time? Choose a 2-digit PIN you’ll remember.',async c=>{
       if(first===null){first=c;$('padSub').textContent='Enter the same PIN again to confirm.';return''}
       if(c!==first){first=null;$('padSub').textContent='Choose a 2-digit PIN you’ll remember.';return'PINs didn’t match — start again'}
-      await put('staff:'+slug(name),{h:await hashPin(name,c),at:Date.now()});login(name);return true},'Back',showWho,2);
+      await put('staff:'+slug(name),{name,h:await hashPin(name,c),at:Date.now()});known.add(name);fillList();login(name);return true},'Back',showWho,2);
   }
 });
 $('btnOut').addEventListener('click',()=>{session=null;ls.set('barclose-login',null);draft=blank();save();$('meBox').classList.add('hidden');renderMeta();renderTasks();renderMine();showWho()});
 $('rsBtn').addEventListener('click',async()=>{
-  const n=$('rsName').value;$('rsMsg').textContent='Resetting…';
+  const n=tidy($('rsName').value);if(!n){$('rsMsg').textContent='Type the staff member’s name.';return}$('rsMsg').textContent='Resetting…';
   try{const{error}=await sb.from('kv').delete().eq('key',P+'staff:'+slug(n));if(error)throw error;$('rsMsg').textContent=n+'’s PIN has been reset. They’ll choose a new one next time they log in.'}
   catch(e){$('rsMsg').textContent='Couldn’t reset — check signal and try again.'}
 });
-if(session&&STAFF.includes(session.name)){$('meName').textContent=session.name;$('meBox').classList.remove('hidden')}else{session=null;setTimeout(showWho,0)}
+if(session&&session.name){$('meName').textContent=session.name;$('meBox').classList.remove('hidden')}else{session=null;setTimeout(showWho,0)}
 
 function show(v){const c=v==='close';$('viewClose').classList.toggle('hidden',!c);$('foot').classList.toggle('hidden',!c);$('viewList').classList.toggle('hidden',c);
   $('tabClose').setAttribute('aria-selected',c);$('tabList').setAttribute('aria-selected',!c);if(!c)renderList()}
@@ -511,7 +517,7 @@ async function refresh(){
 
 renderMeta();renderTasks();
 if(!sb){$('banner').textContent='Couldn’t load — check your internet and reload.';online=false;updateFoot()}
-else{refresh();cleanup();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+else{refresh();cleanup();loadKnown();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
 }
 </script>
 </body>
