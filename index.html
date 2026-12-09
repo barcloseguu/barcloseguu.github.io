@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d6d5d1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bar Close Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#121212);--paper:light-dark(#fff,#1d1d1c);--band:light-dark(#d6d5d1,#33322f);--ink:light-dark(#1b1b1a,#efeee9);--mute:light-dark(#6b6a66,#a3a29c);--rule:light-dark(#2b2b2a,#5a5955);--soft:light-dark(#e7e6e2,#2a2a28);--acc:#d93b25;--ok:light-dark(#1f7a45,#5cc98a);--warn:light-dark(#a86a00,#f0b545)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--rule);background:var(--paper);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.okb{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0d1f14)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--paper)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,12px)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--paper);border-bottom:1.5px solid var(--rule);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.top h1{font-size:30px;flex:1 1 auto}
+.tabs{display:flex;gap:6px}
+.tabs button{border-color:transparent;background:transparent}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--acc);color:#fff;font-size:13px;line-height:22px;text-align:center}
+.banner{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:15px}
+
+.sheet{background:var(--paper);border:1.5px solid var(--rule);border-radius:14px;margin:16px 0 120px;overflow:hidden}
+.sheet .head{background:var(--band);padding:18px 18px 14px;border-bottom:1.5px solid var(--rule)}
+.sheet .head h2{font-size:clamp(30px,6vw,44px);letter-spacing:.01em}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 18px;border-bottom:1.5px solid var(--rule)}
+.meta label{font-size:13px;color:var(--mute);font-weight:600}
+.meta input,.meta select{margin-top:4px}
+@media(max-width:600px){.meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.meta .wide{grid-column:1/-1}}
+.prog{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1.5px solid var(--rule);font-weight:600}
+.bar{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.task{border-bottom:1px solid var(--rule);padding:12px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:center}
+.task:last-child{border-bottom:0}
+.chk{position:relative;width:34px;height:34px;border:2px solid var(--rule);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.chk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chk svg{width:22px;height:22px;stroke:#fff;stroke-width:3.5;fill:none;opacity:0}
+.task.done .chk{background:var(--ok);border-color:var(--ok)}.task.done .chk svg{opacity:1}
+.tname{font-weight:600;font-size:17px;cursor:pointer}
+.task.done .tname{color:var(--mute)}
+.cam{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--rule);border-radius:10px;cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
+.cam svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.cam input{display:none}
+.thumbs{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px}
+.thumbs:empty{display:none}
+.th{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th button{position:absolute;top:2px;right:2px;min-height:0;width:26px;height:26px;padding:0;border-radius:13px;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:26px}
+.th.up{display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.notes{padding:14px 18px;border-top:1.5px solid var(--rule)}
+.notes label{font-size:13px;color:var(--mute);font-weight:600}
+.returned{margin:14px 18px 0;padding:10px 14px;border-radius:10px;border:1.5px solid var(--warn);font-size:15px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1.5px solid var(--rule);z-index:4;padding-bottom:env(safe-area-inset-bottom)}
+.foot .wrap{display:flex;gap:10px;align-items:center;padding-block:12px;flex-wrap:wrap}
+.foot .msg{flex:1 1 200px;font-size:15px;color:var(--mute)}
+.mine{margin:16px 0 0;padding:12px 14px;border-radius:12px;border:1.5px solid var(--acc);background:var(--paper);display:grid;gap:8px}
+.mine div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mine span{flex:1 1 200px;font-size:15px}
+
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 12px}
+.filters button{min-height:38px;font-size:15px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.cards{display:grid;gap:10px;margin-bottom:40px}
+.card{background:var(--paper);border:1.5px solid var(--rule);border-radius:12px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;cursor:pointer;text-align:left;font-weight:400;min-height:0}
+.card h3{font-size:22px}
+.card .sub{color:var(--mute);font-size:15px}
+.chip{align-self:start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px;white-space:nowrap;border:1.5px solid currentColor}
+.chip.pending{color:var(--warn)}.chip.approved{color:var(--ok)}.chip.returned{color:var(--acc)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;display:flex;justify-content:center;align-items:flex-start;overflow-y:auto;padding:16px 10px}
+.panel{background:var(--paper);border:1.5px solid var(--rule);border-radius:14px;width:100%;max-width:720px;overflow:hidden}
+.panel .head{background:var(--band);padding:16px 18px;border-bottom:1.5px solid var(--rule);display:flex;gap:10px;align-items:flex-start}
+.panel .head h2{font-size:32px;flex:1}
+.panel .row{padding:12px 18px;border-bottom:1px solid var(--rule)}
+.panel .row .t{display:flex;gap:10px;align-items:center;font-weight:600}
+.mk{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex:none;color:#fff;font-size:15px}
+.mk.y{background:var(--ok)}.mk.n{background:var(--acc)}
+.pgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.gone{display:grid;place-items:center;width:110px;height:110px;border-radius:8px;background:var(--soft);color:var(--mute);font-size:12px;text-align:center;padding:8px;line-height:1.3}
+.th .gone{width:72px;height:72px;font-size:10px;padding:4px}
+.pgrid img{width:110px;height:110px;object-fit:cover;border-radius:8px;cursor:zoom-in;display:block;background:var(--soft)}
+.sign{padding:16px 18px;display:grid;gap:10px;background:var(--soft)}
+.sign .acts{display:flex;gap:10px;flex-wrap:wrap}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:20;display:grid;place-items:center;padding:12px;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+.pin{max-width:340px;margin-top:12vh;padding:22px 20px;display:grid;gap:14px;text-align:center}
+.pin h2{font-size:30px}
+.dots{display:flex;justify-content:center;gap:14px;height:18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--rule)}
+.dots i.on{background:var(--ink);border-color:var(--ink)}
+.pin.bad .dots{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.keys button{min-height:58px;font-size:22px}
+.pinmsg{min-height:20px;font-size:14px;color:var(--acc);margin:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Bar close</h1>
+  <nav class="tabs" role="tablist">
+    <button id="tabClose" role="tab" aria-selected="true">Close up</button>
+    <button id="tabList" role="tab" aria-selected="false">Submitted<span id="pendBadge" class="badge hidden"></span></button>
+    <button id="btnLock" class="hidden">Lock</button>
+  </nav>
+</div></header>
+<div class="wrap"><p id="banner" class="banner">Connecting…</p></div>
+
+<main id="viewClose" class="wrap">
+  <div id="mine" class="mine hidden"></div>
+  <section class="sheet">
+    <div class="head"><h2>Closing checklist – Bars</h2></div>
+    <div id="returnedNote" class="returned hidden"></div>
+    <div class="meta">
+      <div class="wide"><label for="fBar">Bar</label><select id="fBar"><option value="">Choose bar…</option><option>Drawing Room</option><option>Dining Room</option><option>Reading Room</option></select></div>
+      <div><label for="fName">Completed by</label><select id="fName"><option value="">Choose your name…</option><option>Eve Dower</option><option>Freya Mackenzie</option><option>Ihor Bulhakov</option><option>Ishan Barnes</option><option>Jack Corban</option><option>Louis Urquhart</option><option>Maeve McFetridge</option><option>Matilda Jones-Green</option><option>Max Kelly</option><option>Mia Ross</option><option>Patrick Doogan</option><option>Ruby Jeffs</option><option>Sonica Divakar</option></select></div>
+      <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
+    </div>
+    <div class="prog"><span id="progTxt">0 of 19</span><div class="bar"><i id="progBar"></i></div></div>
+    <div id="tasks"></div>
+    <div class="notes"><label for="fNotes">Notes for the manager (optional)</label><textarea id="fNotes" rows="3" placeholder="Anything low on stock, broken, or left undone"></textarea></div>
+  </section>
+</main>
+<div id="foot" class="foot"><div class="wrap">
+  <span id="footMsg" class="msg">Tick each task and add a photo as you go.</span>
+  <button id="btnReset">Clear</button>
+  <button id="btnSubmit" class="pri">Submit close</button>
+</div></div>
+
+<main id="viewList" class="wrap hidden">
+  <div class="filters" id="filters">
+    <button data-f="pending" aria-pressed="true">Waiting</button>
+    <button data-f="returned" aria-pressed="false">Sent back</button>
+    <button data-f="approved" aria-pressed="false">Approved</button>
+    <button data-f="all" aria-pressed="false">All</button>
+  </div>
+  <div id="cards" class="cards"></div>
+</main>
+
+<div id="pinOv" class="ov hidden"><div class="panel pin" id="pinBox" role="dialog" aria-label="Manager code">
+  <h2>Manager code</h2>
+  <p style="margin:0;color:var(--mute)">Enter the code to open submitted closes.</p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <p class="pinmsg" id="pinMsg"></p>
+  <div class="keys" id="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button data-x="cancel">Cancel</button><button>0</button><button data-x="del" aria-label="Delete">⌫</button></div>
+</div></div>
+<div id="ov" class="ov hidden"><div class="panel" id="panel"></div></div>
+<div id="lb" class="lb hidden"><img id="lbImg" alt="Photo, full size"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ===== Settings ===== */
+const SUPA_URL="https://mauvcvrxmhxvwtbwyvif.supabase.co";
+const SUPA_KEY="sb_publishable_ViNauO5f3YKcbk8tIe0jbQ_OBSNV51K";
+const PIN="2580";
+const BARS=["Drawing Room","Dining Room","Reading Room"];
+const STAFF=["Eve Dower", "Freya Mackenzie", "Ihor Bulhakov", "Ishan Barnes", "Jack Corban", "Louis Urquhart", "Maeve McFetridge", "Matilda Jones-Green", "Max Kelly", "Mia Ross", "Patrick Doogan", "Ruby Jeffs", "Sonica Divakar"];
+const TASKS=[
+ ["kegs", "Kegs disconnected"],
+ ["gas", "Gas turned off"],
+ ["taps", "Taps wiped down and clingfilmed"],
+ ["nozzles", "Drip trays, spouts, measures and beer/cider nozzles washed"],
+ ["surger", "Surger and bottle cap catcher cleaned out"],
+ ["fridge", "Fridges restocked and wiped down"],
+ ["date", "Open stock dated (wines, juices)"],
+ ["stock", "Stock put away tidily – nothing left on the bar floor"],
+ ["surfaces", "All surfaces wiped down"],
+ ["mop", "Floors swept and mopped, including under kegs – mop bucket emptied outside"],
+ ["glass", "Clean glass put away"],
+ ["glasswash", "Glasswash upside down"],
+ ["till", "Till and card reader wiped down"],
+ ["bins", "All bins and glass bin emptied – behind the bin clear (Dining Room)"],
+ ["binbag", "Fresh bin bag in bin"],
+ ["partial", "Empty and partial kegs down to the beer bar if the bar is closed the next day"],
+ ["lights", "Madri and Cold River lights turned off"],
+ ["soda", "Soda machine off, partial bottles emptied"],
+ ["charge", "TL/CH: cash up done and card machines back on charge"]];
+const P="barclose:";
+const PHOTO_DAYS=7;   // photos are deleted after this many days   // key prefix in the kv table
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const fmtTime=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+
+/* ===== Supabase kv layer ===== */
+const sb=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY):null;
+let online=!!sb;
+async function put(key,obj){const{error}=await sb.from('kv').upsert({key:P+key,value:JSON.stringify(obj),updated_at:new Date().toISOString()});if(error)throw error}
+async function getPrefix(pre,limit){const{data,error}=await sb.from('kv').select('key,value').like('key',P+pre+'%').order('updated_at',{ascending:false}).limit(limit);if(error)throw error;
+  return data.map(r=>{try{return[r.key.slice((P+pre).length),JSON.parse(r.value)]}catch(e){return null}}).filter(Boolean)}
+const photoCache={},photoWant=new Set(),gone=new Set();let photoTimer=null;
+function photoSrc(id){if(gone.has(id))return null;if(photoCache[id])return photoCache[id];photoWant.add(id);clearTimeout(photoTimer);photoTimer=setTimeout(fetchPhotos,30);return''}
+async function fetchPhotos(){const ids=[...photoWant].filter(i=>!photoCache[i]);photoWant.clear();if(!ids.length||!sb)return;
+  for(let i=0;i<ids.length;i+=20){const chunk=ids.slice(i,i+20);
+    const{data}=await sb.from('kv').select('key,value').in('key',chunk.map(x=>P+'photo:'+x));
+    if(!data)continue;
+    for(const r of data){try{photoCache[r.key.slice((P+'photo:').length)]=JSON.parse(r.value).d}catch(e){}}
+    for(const x of chunk)if(!photoCache[x])gone.add(x)}
+  if(gone.size){for(const img of document.querySelectorAll('img[data-pid]'))if(gone.has(img.dataset.pid))img.replaceWith(Object.assign(document.createElement('span'),{className:'gone',textContent:'Photo deleted after '+PHOTO_DAYS+' days'}))}
+  for(const img of document.querySelectorAll('img[data-pid]'))if(!img.src&&photoCache[img.dataset.pid])img.src=photoCache[img.dataset.pid];
+}
+const imgTag=(id,alt,extra='')=>{const s=photoSrc(id);if(s===null)return `<span class="gone">Photo deleted after ${PHOTO_DAYS} days</span>`;return `<img data-pid="${esc(id)}" ${s?`src="${s}"`:''} alt="${esc(alt)}" ${extra}>`};
+
+/* ===== State ===== */
+let me=ls.get('barclose-device');if(!me){me=rid();ls.set('barclose-device',me)}
+let closes=[],approvals={},filter='pending',uploading={},armed=false,openId=null,unlocked=false,pinIn='';
+try{unlocked=sessionStorage.getItem('barclose-mgr')==='1'}catch(e){}
+function blank(){const p=ls.get('barclose-me')||{};return{id:null,bar:p.bar||'',name:p.name||'',date:today(),notes:'',tasks:Object.fromEntries(TASKS.map(([k])=>[k,{done:false,photos:[]}]))}}
+let draft=ls.get('barclose-draft-v1');
+if(!draft||!draft.tasks)draft=blank();
+for(const [k] of TASKS)if(!draft.tasks[k])draft.tasks[k]={done:false,photos:[]};
+const save=()=>ls.set('barclose-draft-v1',draft);
+
+const ICON_CHK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_CAM='<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+
+/* ===== Checklist ===== */
+function renderTasks(){
+  $('tasks').innerHTML=TASKS.map(([k,label])=>{
+    const t=draft.tasks[k],n=uploading[k]||0;
+    const th=t.photos.map(id=>`<div class="th">${imgTag(id,'Photo for '+label)}<button data-rm="${k}|${esc(id)}" aria-label="Remove photo">×</button></div>`).join('')+Array.from({length:n},()=>'<div class="th up">Uploading…</div>').join('');
+    return `<div class="task${t.done?' done':''}">
+      <label class="chk"><input type="checkbox" data-k="${k}" ${t.done?'checked':''} aria-label="${esc(label)}">${ICON_CHK}</label>
+      <span class="tname" data-tog="${k}">${esc(label)}</span>
+      <label class="cam">${ICON_CAM}<span>${t.photos.length?t.photos.length:'Photo'}</span><input type="file" accept="image/*" multiple data-up="${k}"></label>
+      <div class="thumbs">${th}</div></div>`}).join('');
+  const done=TASKS.filter(([k])=>draft.tasks[k].done).length;
+  $('progTxt').textContent=done+' of '+TASKS.length+' done';
+  $('progBar').style.width=(done/TASKS.length*100)+'%';
+  updateFoot();
+}
+function renderMeta(){if(!BARS.includes(draft.bar))draft.bar='';if(!STAFF.includes(draft.name))draft.name='';$('fBar').value=draft.bar;$('fName').value=draft.name;$('fDate').value=draft.date;$('fNotes').value=draft.notes;
+  const rn=$('returnedNote');
+  if(draft.id&&draft.returnNote){rn.classList.remove('hidden');rn.textContent='Sent back by a manager: '+draft.returnNote}else rn.classList.add('hidden');
+  $('btnSubmit').textContent=draft.id?'Resubmit close':'Submit close';}
+function updateFoot(){
+  const left=TASKS.length-TASKS.filter(([k])=>draft.tasks[k].done).length;
+  const up=Object.values(uploading).reduce((a,b)=>a+b,0);
+  const m=$('footMsg');
+  if(!online)m.textContent='Offline — your ticks are kept on this phone.';
+  else if(up)m.textContent='Uploading '+up+' photo'+(up>1?'s':'')+'…';
+  else if(armed)m.textContent=left+' task'+(left>1?'s':'')+' not ticked. Tap again to submit anyway.';
+  else m.textContent=left?left+' to go. Tick each task and add a photo as you go.':'All done — check your name and submit.';
+  $('btnSubmit').disabled=!online||up>0;
+}
+async function shrink(file){
+  const bmp=await createImageBitmap(file);const s=Math.min(1,1200/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.7);
+}
+async function upload(k,files){
+  for(const f of files){
+    uploading[k]=(uploading[k]||0)+1;renderTasks();
+    try{const d=await shrink(f);const id=rid();await put('photo:'+id,{d});photoCache[id]=d;draft.tasks[k].photos.push(id);draft.tasks[k].done=true;save();}
+    catch(e){$('footMsg').textContent='A photo failed to upload — check signal and try again.'}
+    uploading[k]--;renderTasks();
+  }
+}
+$('tasks').addEventListener('change',e=>{
+  const k=e.target.dataset.k;if(k){draft.tasks[k].done=e.target.checked;armed=false;save();renderTasks();return}
+  const u=e.target.dataset.up;if(u){upload(u,[...e.target.files]);e.target.value=''}
+});
+$('tasks').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tog]');if(t){const k=t.dataset.tog;draft.tasks[k].done=!draft.tasks[k].done;armed=false;save();renderTasks();return}
+  const r=e.target.closest('[data-rm]');if(r){const[k,id]=r.dataset.rm.split('|');draft.tasks[k].photos=draft.tasks[k].photos.filter(x=>x!==id);save();renderTasks()}
+});
+$('fBar').addEventListener('change',e=>{draft.bar=e.target.value;save()});
+for(const [id,f] of [['fName','name'],['fDate','date'],['fNotes','notes']])$(id).addEventListener('input',e=>{draft[f]=e.target.value;save()});
+$('btnReset').addEventListener('click',()=>{
+  const b=$('btnReset');
+  if(b.dataset.arm){draft=blank();save();armed=false;renderMeta();renderTasks();renderMine();b.textContent='Clear';delete b.dataset.arm;return}
+  b.dataset.arm=1;b.textContent='Tap to clear all';setTimeout(()=>{b.textContent='Clear';delete b.dataset.arm},3000);
+});
+$('btnSubmit').addEventListener('click',async()=>{
+  if(!online)return;
+  if(!draft.bar||!draft.name.trim()){$('footMsg').textContent='Choose the bar and your name first.';(draft.bar?$('fName'):$('fBar')).focus();return}
+  const left=TASKS.filter(([k])=>!draft.tasks[k].done).length;
+  if(left&&!armed){armed=true;updateFoot();return}
+  const id=draft.id||(draft.date+'-'+rid());
+  const doc={id,bar:draft.bar,name:draft.name.trim(),date:draft.date,notes:draft.notes.trim(),uid:me,submittedAt:Date.now(),
+    tasks:TASKS.map(([k,label])=>({k,label,done:!!draft.tasks[k].done,photos:draft.tasks[k].photos.slice()}))};
+  $('btnSubmit').disabled=true;$('footMsg').textContent='Submitting…';
+  try{await put('close:'+id,doc);
+    ls.set('barclose-me',{bar:doc.bar,name:doc.name});
+    draft=blank();save();armed=false;renderMeta();renderTasks();
+    $('footMsg').textContent='Submitted. A manager will check it.';refresh();
+  }catch(e){$('footMsg').textContent='Could not submit — check signal and try again.';$('btnSubmit').disabled=false}
+});
+
+/* ===== Submitted list (managers) ===== */
+function status(c){const a=approvals[c.id];if(!a||(c.submittedAt||0)>(a.at||0))return'pending';return a.status==='approved'?'approved':'returned'}
+const LABEL={pending:'Waiting',approved:'Approved',returned:'Sent back'};
+function renderList(){
+  const pend=closes.filter(c=>status(c)==='pending').length;
+  const b=$('pendBadge');b.textContent=pend;b.classList.toggle('hidden',!pend||!unlocked);
+  const rows=closes.filter(c=>filter==='all'||status(c)===filter);
+  $('cards').innerHTML=rows.length?rows.map(c=>{const st=status(c),done=c.tasks.filter(t=>t.done).length,ph=c.tasks.reduce((a,t)=>a+t.photos.length,0);
+    return `<button class="card" data-open="${esc(c.id)}"><h3>${esc(c.bar)} · ${esc(fmtDate(c.date))}</h3><span class="chip ${st}">${LABEL[st]}</span>
+    <span class="sub">${esc(c.name)} · ${done}/${c.tasks.length} tasks · ${ph} photo${ph===1?'':'s'} · ${esc(fmtTime(c.submittedAt))}</span></button>`}).join('')
+    :`<p class="empty">${closes.length?'Nothing here.':'No closes submitted yet.'}</p>`;
+  if(openId)renderPanel();
+  renderMine();
+}
+$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;for(const x of $('filters').children)x.setAttribute('aria-pressed',x===b);renderList()});
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){openId=b.dataset.open;renderPanel();$('ov').classList.remove('hidden')}});
+
+function renderPanel(){
+  const c=closes.find(x=>x.id===openId);if(!c){closePanel();return}
+  const st=status(c),a=approvals[c.id];
+  const keepNote=$('mNote')?.value;
+  const rows=c.tasks.map(t=>`<div class="row"><div class="t"><span class="mk ${t.done?'y':'n'}">${t.done?'✓':'✗'}</span>${esc(t.label)}</div>
+    ${t.photos.length?`<div class="pgrid">${t.photos.map(p=>imgTag(p,'Photo: '+t.label,'data-big')).join('')}</div>`:''}</div>`).join('');
+  let sign='';
+  if(a&&st!=='pending')sign+=`<p style="margin:0"><strong>${LABEL[st]}</strong> ${esc(fmtTime(a.at))}${a.note?' — '+esc(a.note):''}</p>`;
+  sign+=`<label for="mNote" style="font-size:13px;font-weight:600;color:var(--mute)">Note to staff (needed if sending back)</label>
+    <textarea id="mNote" rows="2"></textarea>
+    <div class="acts"><button class="okb" id="mOk">Approve</button><button id="mBack">Send back</button></div><span id="mMsg" style="font-size:14px;color:var(--mute)"></span>`;
+  $('panel').innerHTML=`<div class="head"><div style="flex:1"><h2>${esc(c.bar)} · ${esc(fmtDate(c.date))}</h2>
+    <div style="color:var(--mute);margin-top:4px">Completed by ${esc(c.name)} · ${esc(fmtTime(c.submittedAt))}</div></div>
+    <button id="pClose" aria-label="Close">✕</button></div>
+    ${c.notes?`<div class="row"><strong>Notes:</strong> ${esc(c.notes)}</div>`:''}${rows}<div class="sign">${sign}</div>`;
+  $('mNote').value=keepNote??(st==='pending'?'':(a?.note||''));
+}
+function closePanel(){openId=null;$('ov').classList.add('hidden')}
+$('ov').addEventListener('click',async e=>{
+  if(e.target===$('ov')||e.target.closest('#pClose'))return closePanel();
+  const img=e.target.closest('[data-big]');if(img&&img.src){$('lbImg').src=img.src;$('lb').classList.remove('hidden');return}
+  const ok=e.target.closest('#mOk'),back=e.target.closest('#mBack');
+  if(ok||back){const note=$('mNote').value.trim();
+    if(back&&!note){$('mMsg').textContent='Add a note saying what needs fixing.';$('mNote').focus();return}
+    $('mMsg').textContent='Saving…';
+    try{const a={status:ok?'approved':'returned',note,at:Date.now()};await put('appr:'+openId,a);approvals[openId]=a;closePanel();renderList()}
+    catch(err){$('mMsg').textContent='Could not save — check signal and try again.'}}
+});
+$('lb').addEventListener('click',()=>$('lb').classList.add('hidden'));
+
+/* ===== Sent back to this phone ===== */
+function renderMine(){
+  const box=$('mine');
+  const back=closes.filter(c=>c.uid===me&&status(c)==='returned'&&c.id!==draft.id);
+  if(!back.length){box.classList.add('hidden');return}
+  box.classList.remove('hidden');
+  box.innerHTML='<strong>Sent back to you</strong>'+back.map(c=>`<div><span>${esc(c.bar)} · ${esc(fmtDate(c.date))}: ${esc(approvals[c.id]?.note||'Needs fixing')}</span><button class="pri" data-fix="${esc(c.id)}">Fix and resubmit</button></div>`).join('');
+}
+function loadFix(id){const c=closes.find(x=>x.id===id);if(!c)return;
+  draft={id:c.id,bar:c.bar,name:c.name,date:c.date,notes:c.notes||'',returnNote:approvals[c.id]?.note||'',tasks:Object.fromEntries(TASKS.map(([k])=>{const t=c.tasks.find(x=>x.k===k);return[k,{done:!!t?.done,photos:(t?.photos||[]).slice()}]}))};
+  save();closePanel();show('close');renderMeta();renderTasks();renderMine();window.scrollTo(0,0)}
+$('mine').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(b)loadFix(b.dataset.fix)});
+
+/* ===== Manager code ===== */
+function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('on',i<pinIn.length))}
+function openPin(){pinIn='';dots();$('pinMsg').textContent='';$('pinOv').classList.remove('hidden')}
+function closePin(){$('pinOv').classList.add('hidden')}
+function pinKey(k){
+  if(k==='cancel')return closePin();
+  if(k==='del'){pinIn=pinIn.slice(0,-1);dots();return}
+  if(!/^\d$/.test(k)||pinIn.length>=PIN.length)return;
+  pinIn+=k;dots();
+  if(pinIn.length===PIN.length){
+    if(pinIn===PIN){unlocked=true;try{sessionStorage.setItem('barclose-mgr','1')}catch(e){}closePin();$('btnLock').classList.remove('hidden');show('list')}
+    else{$('pinMsg').textContent='Wrong code';$('pinBox').classList.add('bad');setTimeout(()=>{$('pinBox').classList.remove('bad');pinIn='';dots()},350)}
+  }
+}
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pinKey(b.dataset.x||b.textContent)});
+$('pinOv').addEventListener('click',e=>{if(e.target===$('pinOv'))closePin()});
+document.addEventListener('keydown',e=>{
+  if(!$('pinOv').classList.contains('hidden')){if(/^\d$/.test(e.key))pinKey(e.key);else if(e.key==='Backspace')pinKey('del');else if(e.key==='Escape')pinKey('cancel');return}
+  if(e.key==='Escape'){if(!$('lb').classList.contains('hidden'))$('lb').classList.add('hidden');else if(openId)closePanel()}});
+$('btnLock').addEventListener('click',()=>{unlocked=false;try{sessionStorage.removeItem('barclose-mgr')}catch(e){}$('btnLock').classList.add('hidden');closePanel();show('close')});
+if(unlocked)$('btnLock').classList.remove('hidden');
+
+function show(v){const c=v==='close';$('viewClose').classList.toggle('hidden',!c);$('foot').classList.toggle('hidden',!c);$('viewList').classList.toggle('hidden',c);
+  $('tabClose').setAttribute('aria-selected',c);$('tabList').setAttribute('aria-selected',!c);if(!c)renderList()}
+$('tabClose').addEventListener('click',()=>show('close'));
+$('tabList').addEventListener('click',()=>unlocked?show('list'):openPin());
+
+/* ===== Delete old photos (runs at most once an hour per phone) ===== */
+async function cleanup(){
+  if(!sb)return;const last=ls.get('barclose-clean')||0;if(Date.now()-last<36e5)return;
+  ls.set('barclose-clean',Date.now());
+  const cut=new Date(Date.now()-PHOTO_DAYS*864e5).toISOString();
+  try{await sb.from('kv').delete().like('key',P+'photo:%').lt('updated_at',cut)}catch(e){}
+}
+
+/* ===== Sync ===== */
+async function refresh(){
+  if(!sb)return;
+  try{
+    const [cl,ap]=await Promise.all([getPrefix('close:',200),getPrefix('appr:',400)]);
+    closes=cl.map(([,v])=>v).filter(c=>c&&Array.isArray(c.tasks)).sort((a,b)=>(b.submittedAt||0)-(a.submittedAt||0));
+    approvals=Object.fromEntries(ap);
+    online=true;$('banner').textContent=unlocked?'Manager view unlocked — open “Submitted” to check closes.':'Tick each task, add photos, then submit.';
+    renderList();updateFoot();
+  }catch(e){online=false;$('banner').textContent='Can’t reach the server — your ticks are kept on this phone. Retrying…';updateFoot()}
+}
+
+renderMeta();renderTasks();
+if(!sb){$('banner').textContent='Couldn’t load — check your internet and reload.';online=false;updateFoot()}
+else{refresh();cleanup();setInterval(()=>{if(!document.hidden)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})}
+}
+</script>
+</body>
+</html>
